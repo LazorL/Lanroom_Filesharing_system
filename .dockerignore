@@ -1,0 +1,17 @@
+# Only files used by the Dockerfile belong in the build context.
+**
+!go.mod
+!go.sum
+!core/
+!core/**/
+!core/**/*.go
+!web/
+!web/embed.go
+!web/public/
+!web/public/*.html
+!web/public/*.css
+!web/public/*.js
+!web/public/*.json
+!web/public/*.svg
+!docker/
+!docker/Dockerfile

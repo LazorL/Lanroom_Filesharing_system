@@ -1,0 +1,28 @@
+data/
+lanroom_sync/
+shared_files/
+*.part
+.lanroom_state.json
+server_id
+lanroom.db*
+
+# Local credentials, TLS material and per-machine configuration
+certs/
+*.key
+*.pem
+*.pfx
+*.p12
+.env
+.env.*
+!.env.example
+
+# Build output and local development tools
+*.exe
+/lanroom-hub
+/LanRoom-public-source.zip
+/.agents/
+/.codex/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

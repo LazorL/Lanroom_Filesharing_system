@@ -1,0 +1,17 @@
+{
+  "name": "LanRoom — Encrypted LAN Space",
+  "short_name": "LanRoom",
+  "description": "Zero-install encrypted real-time LAN file & clipboard sharing space",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111923",
+  "theme_color": "#111923",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

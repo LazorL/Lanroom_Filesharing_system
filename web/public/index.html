@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111923" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <title>LanRoom — 局域网端到端加密共享空间</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">跳至主要内容</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <div class="wordmark"><img src="/icon.svg" width="38" height="38" alt=""><strong>LanRoom</strong></div>
+      <div class="transport"><strong id="transport-mode">连接方式</strong><span id="transport-status">正在检查连接…</span></div>
+    </div>
+  </header>
+  <main class="shell" id="main" tabindex="-1">
+    <section id="auth-view" aria-labelledby="lobby-title">
+      <div class="page-title"><h1 id="lobby-title" tabindex="-1">房间大厅</h1>
+        <p>在同一局域网的设备间共享文件、文本和链接。</p></div>
+      <div class="lobby-grid">
+        <section class="join-panel" aria-labelledby="join-title">
+          <h2 id="join-title">进入房间</h2>
+          <p class="intro">使用相同的房间 ID 和口令。首次进入新房间的设备将成为房主。</p>
+          <form id="join-form">
+            <div class="field"><label for="room-id-input">房间 ID</label>
+              <input id="room-id-input" name="room" type="text" value="home" minlength="2" maxlength="64" required pattern="[a-zA-Z0-9_\-]{2,64}" title="使用 2–64 个英文字母、数字、下划线或连字符" spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="room-format">
+              <small id="room-format">2–64 位，支持英文字母、数字、下划线和连字符。</small></div>
+            <div class="field"><label for="room-pass-input">房间口令</label>
+              <input id="room-pass-input" name="password" type="password" autocomplete="current-password" required minlength="4" placeholder="至少 4 个字符"></div>
+            <div class="field"><label for="device-name-input">设备名称</label>
+              <input id="device-name-input" name="device" type="text" autocomplete="off" required maxlength="48" placeholder="例如：我的电脑"></div>
+            <div id="auth-error" class="error-msg" role="alert"></div>
+            <button id="join-submit-btn" type="submit" class="btn btn-primary btn-block">进入房间</button>
+          </form>
+        </section>
+        <section class="saved-panel" aria-labelledby="saved-title">
+          <div class="section-title"><h2 id="saved-title">已保存的房间</h2>
+            <button id="refresh-rooms-btn" type="button" class="btn btn-outline btn-sm">刷新列表</button></div>
+          <div class="room-group"><h3>我创建的 <span class="count" id="owner-count"></span></h3>
+            <div id="owner-rooms-list" class="room-list-stack"><p class="empty-hint">正在读取房间…</p></div></div>
+          <div class="room-group"><h3>我加入的 <span class="count" id="partner-count"></span></h3>
+            <div id="partner-rooms-list" class="room-list-stack"><p class="empty-hint">正在读取房间…</p></div></div>
+        </section>
+      </div>
+    </section>
+    <section id="room-view" class="hidden" aria-labelledby="room-title">
+      <div class="room-topbar">
+        <div class="page-title"><h1 id="room-title" tabindex="-1">共享房间</h1>
+          <div class="room-status"><span id="role-badge" class="badge"></span><span id="ws-dot" class="ws-dot" aria-hidden="true"></span><span id="ws-status-label" role="status">连接中…</span></div></div>
+        <div class="toolbar-actions">
+          <button id="open-qr-btn" type="button" class="btn btn-outline">扫码加入</button>
+          <button id="open-devices-btn" type="button" class="btn btn-outline">已配对设备</button>
+          <button id="leave-room-btn" type="button" class="btn btn-outline">离开房间</button>
+          <button id="destroy-room-btn" type="button" class="btn btn-danger hidden">销毁房间</button>
+        </div>
+      </div>
+      <div class="quota-bar-wrap"><div class="quota-meta"><span id="quota-text">正在读取存储空间…</span><span id="room-expiry-text"></span></div>
+        <div class="progress-track" aria-hidden="true"><div id="quota-fill" class="progress-fill"></div></div></div>
+      <div class="composer-grid">
+        <div class="card composer"><label class="section-heading" for="text-share-input">分享文本</label>
+          <textarea id="text-share-input" name="shared-text" rows="3" placeholder="粘贴文本或链接…"></textarea>
+          <div class="send-row"><small id="shortcut"></small><button id="send-text-btn" type="button" class="btn btn-primary">发送文本</button></div></div>
+        <button type="button" id="dropzone" class="dropzone"><span aria-hidden="true" class="upload-mark">↑</span>
+          <strong>选择文件</strong><span>也可将文件拖到这里，支持多选</span></button>
+        <input id="file-input" type="file" multiple hidden aria-label="选择要分享的文件">
+      </div>
+      <div id="upload-queue" class="upload-queue"></div>
+      <h2 id="feed-heading" tabindex="-1" class="feed-title">共享记录</h2><div id="timeline-list" class="timeline-list"></div>
+    </section>
+  </main>
+  <!-- Leave Room Retention Choice Modal -->
+  <dialog id="leave-modal" aria-describedby="leave-modal-desc" aria-labelledby="leave-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="leave-title">离开房间</h2>
+        <button type="button" class="btn btn-sm btn-outline" data-close-modal="leave-modal">取消</button>
+      </div>
+      <p id="leave-modal-desc" class="subtitle"></p>
+      <div class="modal-actions">
+        <button id="leave-keep-btn" type="button" class="btn btn-primary btn-block">是，保留房间（最多保留 7 天）</button>
+        <button id="leave-delete-btn" type="button" class="btn btn-danger btn-block">否，立即删除房间</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Destroy Room Confirm Modal -->
+  <dialog id="destroy-modal" aria-labelledby="destroy-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="destroy-title">销毁房间？</h2>
+        <button type="button" class="btn btn-sm btn-outline" data-close-modal="destroy-modal">取消</button>
+      </div>
+      <p class="subtitle">
+        房间中的文件和文本将被永久删除，所有成员都会失去访问权限。
+      </p>
+      <div class="modal-actions">
+        <button id="confirm-destroy-btn" type="button" class="btn btn-danger-solid btn-block">确认销毁</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- QR Code Modal -->
+  <dialog id="qr-modal" aria-labelledby="qr-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="qr-title">扫码加入房间</h2>
+        <button type="button" class="btn btn-sm btn-outline" data-close-modal="qr-modal">关闭</button>
+      </div>
+      <p id="qr-local-note" class="subtitle" hidden>当前是本机入口。要让手机扫码，请先为 Hub 开启局域网监听，再用局域网地址打开房间。</p>
+      <div id="qr-content"><div class="field">
+        <label for="qr-url-select">选择局域网入口地址</label>
+        <select id="qr-url-select" name="room-url"></select>
+      </div>
+      <div class="qr-box">
+        <div id="qr-svg-box" aria-hidden="true"></div>
+        <code id="qr-link-text" class="subtitle"></code>
+      </div></div>
+    </div>
+  </dialog>
+
+  <!-- Devices & Revoke Modal -->
+  <dialog id="devices-modal" aria-labelledby="devices-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="devices-title">已配对设备</h2>
+        <button type="button" class="btn btn-sm btn-outline" data-close-modal="devices-modal">关闭</button>
+      </div>
+      <div id="devices-list"></div>
+    </div>
+  </dialog>
+
+  <dialog id="action-modal" aria-labelledby="action-title" aria-describedby="action-desc">
+    <form method="dialog" class="modal"><h2 id="action-title">确认操作</h2>
+      <p id="action-desc" class="subtitle"></p><div class="modal-actions">
+        <button value="cancel" class="btn btn-outline" autofocus>取消</button>
+        <button value="confirm" id="action-confirm" class="btn btn-danger-solid">确认</button>
+      </div></form></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/crypto.js"></script>
+  <script src="/vault.js"></script>
+  <script src="/qr.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
